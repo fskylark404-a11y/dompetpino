@@ -686,7 +686,7 @@ body:has(#app.theme-c) { background: #2c2c2c; }
 </div>
 
 <script>
-const SHEET_URL = "https://script.google.com/macros/s/AKfycbxhR644JGwtr0Onk6jbUN7YSxarDngk3Jp88_sQoNxTVEA0EMjNOMR4lsZ2R91Ga5LKAQ/exec";
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbw2wQhRHDaKCP9c3YWwHafgDgym1B8-BbSGHMTh4IS9S1c6Mn-Qm6w43HxyUAqeJ6Px0w/exec";
 const USERS = ["pino18", "cipcip25"];
 const USER_DISPLAY = { "pino18":"Pino", "cipcip25":"Cipcip" };
 
@@ -1215,7 +1215,17 @@ function openTxPreview(id){
     ['Kantong', tx.Kantong||'–'],
     ['Dicatat oleh', getUsername(tx)||tx.Username||'–'],
   ];
-  document.getElementById('tp-rows').innerHTML=rows.map(([l,v])=>`<div class="tx-preview-row"><span class="tx-preview-row-label">${l}</span><span class="tx-preview-row-val">${v}</span></div>`).join('');
+  // ── DEBUG SEMENTARA (hapus setelah bug tanggal selesai didiagnosis) ──
+  // Menampilkan raw JSON persis seperti yang diterima frontend dari
+  // server, termasuk karakter tersembunyi (lewat JSON.stringify) dan
+  // field id - supaya bisa dicocokkan pasti dengan baris di Sheet
+  // tanpa perlu buka Console browser (tidak bisa di iOS PWA).
+  const debugJson=JSON.stringify(tx,null,2).replace(/</g,'&lt;');
+  const debugHtml=`<div style="margin-top:12px;padding-top:10px;border-top:1px dashed #ddd;">
+    <p style="font-size:10px;color:#e05252;font-weight:600;margin-bottom:4px;">🔧 DEBUG SEMENTARA — raw data dari server</p>
+    <pre style="font-size:10px;color:#666;white-space:pre-wrap;word-break:break-all;background:#f7f7f7;padding:8px;border-radius:8px;max-height:200px;overflow:auto;margin:0;">${debugJson}</pre>
+  </div>`;
+  document.getElementById('tp-rows').innerHTML=rows.map(([l,v])=>`<div class="tx-preview-row"><span class="tx-preview-row-label">${l}</span><span class="tx-preview-row-val">${v}</span></div>`).join('')+debugHtml;
   document.getElementById('modal-tx-preview').classList.add('open');
 }
 function closeTxPreview(){ document.getElementById('modal-tx-preview').classList.remove('open'); }
