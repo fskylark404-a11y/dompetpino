@@ -1250,7 +1250,12 @@ async function fetchTxFromSheet(){
   const res=await fetchWithTimeout(SHEET_URL+'?t='+Date.now());
   const json=await res.json();
   if(json.status==='ok'){
-    return json.data.reverse().map((t,i)=>({...t,id:t.id||'tx_legacy_'+i}));
+    // Tanggal dinormalisasi di sini (titik masuk data) - lihat catatan
+    // di formatTglDisplay() - supaya SEMUA tempat yang memakai
+    // tx.Tanggal (Riwayat, grup tanggal, preview) otomatis dapat
+    // format "dd/mm/yyyy" yang konsisten, tanpa perlu ubah tiap
+    // tempat pemakaiannya satu-satu.
+    return json.data.reverse().map((t,i)=>({...t,id:t.id||'tx_legacy_'+i,Tanggal:formatTglDisplay(t.Tanggal)}));
   }
   throw new Error('bad status');
 }
@@ -1457,7 +1462,11 @@ async function fetchGoalsFromSheet(){
   try{
     const hr=await fetchWithTimeout(SHEET_URL+'?action=getGoalHistory&t='+Date.now());
     const hj=await hr.json();
-    if(hj.status==='ok') history=hj.history||[];
+    // Sama seperti fetchTxFromSheet: normalisasi tanggal di titik
+    // masuk data, supaya sortir (parseTglID) & tampilan histori goal
+    // konsisten dapat format "dd/mm/yyyy", termasuk untuk entri lama
+    // yang sempat tersimpan sebagai teks ISO datetime.
+    if(hj.status==='ok') history=(hj.history||[]).map(h=>({...h,tanggal:formatTglDisplay(h.tanggal)}));
   } catch(e){ /* history gagal tidak boleh menggagalkan goals */ }
   return {goals:gj.goals, history};
 }
@@ -1559,6 +1568,27 @@ function goalCardHTML(g){
   </div>`;
 }
 
+/* JARING PENGAMAN: kalau cell tanggal di Sheet diketik/paste manual,
+   kadang Google Sheets menyimpannya sebagai TEKS ISO datetime, misal
+   "2026-01-06T17:00:00.000Z" - bukan Date object asli dan bukan juga
+   format "dd/mm/yyyy" yang dipakai app di semua tempat lain. Backend
+   Code.gs (normalizeValue) cuma menangkap Date object asli, jadi teks
+   ISO seperti ini lolos apa adanya dan bikin: (1) tampilan jadi teks
+   ISO mentah yang jelek, (2) parseTglID gagal parse -> dianggap
+   tanggal 1970 -> selalu nyasar ke urutan paling akhir.
+   Fungsi ini mendeteksi pola ISO (yyyy-mm-ddTHH:mm:ss...) lewat regex,
+   lalu mengambil BAGIAN TANGGALNYA SAJA (tanpa lewat new Date()/
+   getDate() yang bisa geser 1 hari akibat konversi timezone) dan
+   menyusun ulang jadi "dd/mm/yyyy". Kalau bukan format ISO, nilai
+   dikembalikan apa adanya (tidak mengubah data yang sudah benar). */
+function formatTglDisplay(v){
+  if(!v) return v;
+  const s=String(v).trim();
+  const m=s.match(/^(\d{4})-(\d{2})-(\d{2})T/);
+  if(m) return m[3]+'/'+m[2]+'/'+m[1];
+  return v;
+}
+
 /* Parse tanggal format "dd/mm/yyyy" (string) jadi objek Date sungguhan.
    Dipakai untuk sortir histori goal - membandingkan string tanggal
    langsung dengan operator > (seperti kode sebelumnya) SALAH, karena
@@ -1566,11 +1596,15 @@ function goalCardHTML(g){
    waktu. Contoh: "01/07/2026" (1 Juli, lebih baru) dianggap "lebih
    kecil" dari "23/06/2026" (23 Juni, lebih lama) karena karakter '0'
    < '2' di posisi pertama - akibatnya transaksi terbaru nyasar ke
-   bawah, bukan ke atas. Return new Date(0) (paling lama) kalau format
-   tidak dikenali, supaya data aneh tidak bikin sortir error/crash. */
+   bawah, bukan ke atas. Dilewatkan dulu ke formatTglDisplay() supaya
+   teks ISO yang lolos dari sumber manapun tetap ke-parse dengan benar
+   (lapis pertahanan kedua, selain normalisasi di titik fetch data).
+   Return new Date(0) (paling lama) kalau format tidak dikenali, supaya
+   data aneh tidak bikin sortir error/crash. */
 function parseTglID(str){
-  if(!str) return new Date(0);
-  const pts=String(str).split('/');
+  const s=formatTglDisplay(str);
+  if(!s) return new Date(0);
+  const pts=String(s).split('/');
   if(pts.length<3) return new Date(0);
   const d=new Date(+pts[2], +pts[1]-1, +pts[0]);
   return isNaN(d.getTime())?new Date(0):d;
@@ -1582,7 +1616,7 @@ function toggleGoalHistory(gid){
   const open=wrap.classList.toggle('open');
   if(open){
     const hist=cachedGoalHistory.filter(h=>String(h.goalId)===String(gid)).sort((a,b)=>parseTglID(b.tanggal)-parseTglID(a.tanggal));
-    wrap.innerHTML='<div class="goal-history-title">Histori</div>'+(hist.length?hist.map(h=>`<div class="goal-history-item"><div class="goal-history-left"><span class="goal-history-dot ${h.tipe}"></span><span class="goal-history-meta">${h.username} · ${h.tanggal}</span></div><span class="goal-history-amt ${h.tipe}">${h.tipe==='add'?'+':'-'}${formatRp(h.nominal)}</span></div>`).join(''):'<p class="goal-history-empty">Belum ada histori</p>');
+    wrap.innerHTML='<div class="goal-history-title">Histori</div>'+(hist.length?hist.map(h=>`<div class="goal-history-item"><div class="goal-history-left"><span class="goal-history-dot ${h.tipe}"></span><span class="goal-history-meta">${h.username} · ${formatTglDisplay(h.tanggal)}</span></div><span class="goal-history-amt ${h.tipe}">${h.tipe==='add'?'+':'-'}${formatRp(h.nominal)}</span></div>`).join(''):'<p class="goal-history-empty">Belum ada histori</p>');
     if(btn) btn.textContent='▲ Sembunyikan';
   } else {
     wrap.innerHTML='';
