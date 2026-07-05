@@ -482,7 +482,7 @@ body:has(#app.theme-c) { background: #2c2c2c; }
 <div id="page-stats" class="page">
   <div class="stats-header">
     <p class="stats-title">Statistik</p>
-    <p class="stats-period" id="stats-period">–</p>
+    <p class="stats-period" id="stats-period" onclick="openPeriodPicker()" style="cursor:pointer;">–</p>
   </div>
   <div class="scroll-content">
     <div class="summary-grid">
@@ -618,6 +618,35 @@ body:has(#app.theme-c) { background: #2c2c2c; }
   </div>
 </div>
 
+
+<!-- MODAL PILIH PERIODE STATISTIK -->
+<div class="modal-overlay" id="modal-period">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <p class="modal-title" style="color:var(--primary);">Pilih Periode</p>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;">
+      <button onclick="shiftStatsMonth(-1)" style="background:#f4f6fb;border:none;border-radius:10px;width:42px;height:42px;font-size:18px;color:var(--primary);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-chevron-left"></i></button>
+      <span id="period-month-label" style="font-size:15px;font-weight:600;color:#3a3a3a;text-align:center;flex:1;">–</span>
+      <button onclick="shiftStatsMonth(1)" style="background:#f4f6fb;border:none;border-radius:10px;width:42px;height:42px;font-size:18px;color:var(--primary);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ti ti-chevron-right"></i></button>
+    </div>
+    <button onclick="resetToCurrentMonth()" style="background:none;border:none;color:var(--primary);font-size:12px;text-decoration:underline;cursor:pointer;width:100%;margin-bottom:1.25rem;">Kembali ke bulan ini</button>
+    <div class="dd-divider" style="margin-bottom:1rem;"></div>
+    <label class="modal-label">Atau Rentang Tanggal Custom</label>
+    <input type="date" class="modal-input" id="period-custom-start" />
+    <input type="date" class="modal-input" id="period-custom-end" />
+    <button class="save-btn" style="background:var(--primary);" onclick="applyCustomPeriod()">Terapkan Rentang Custom</button>
+  </div>
+</div>
+
+<!-- MODAL DETAIL TRANSAKSI PER KATEGORI -->
+<div class="modal-overlay" id="modal-cat-detail">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <p class="modal-title" id="cat-detail-title" style="color:var(--primary);">Kategori</p>
+    <p style="font-size:12px;color:#888;margin-bottom:1rem;" id="cat-detail-period">–</p>
+    <div id="cat-detail-list"></div>
+  </div>
+</div>
 
 <!-- PIN MODAL -->
 <div class="pin-modal-overlay" id="pin-modal">
@@ -1230,6 +1259,8 @@ function openTxPreview(id){
 }
 function closeTxPreview(){ document.getElementById('modal-tx-preview').classList.remove('open'); }
 document.getElementById('modal-tx-preview').addEventListener('click',e=>{ if(e.target===document.getElementById('modal-tx-preview')) closeTxPreview(); });
+document.getElementById('modal-period').addEventListener('click',e=>{ if(e.target===document.getElementById('modal-period')) closePeriodPicker(); });
+document.getElementById('modal-cat-detail').addEventListener('click',e=>{ if(e.target===document.getElementById('modal-cat-detail')) closeCatDetail(); });
 
 /* ── DELETE TX ── */
 function openDelete(id){
@@ -1361,17 +1392,96 @@ function renderBreakdownLine(elId,result){
   });
   el.textContent=parts.join('  ·  ');
 }
-function renderStats(){
-  const now=new Date();
-  document.getElementById('stats-period').textContent=now.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
-  const m=now.getMonth(),y=now.getFullYear();
-  const mTx=allTx.filter(tx=>{
+
+/* ── FILTER PERIODE STATISTIK (baru) ──
+   Sebelumnya "bulan berjalan" di-hardcode langsung dari new Date()
+   setiap kali renderStats() dipanggil - tidak ada cara memilih bulan
+   lain / rentang tanggal custom. State di bawah ini menyimpan periode
+   yang lagi aktif dipilih user, dipakai HANYA untuk: Total Masuk/
+   Keluar dan Pengeluaran per Kategori (+ popup detailnya).
+   TIDAK dipakai untuk "Per Dompet" (itu sengaja selalu all-time,
+   lihat renderStats()) atau grafik "Tren 7 Hari Terakhir" (itu
+   sengaja tetap fixed rolling 7 hari, lihat buildChart() - tidak
+   diubah sama sekali). */
+let statsMode='month'; // 'month' | 'custom'
+let statsMonth=new Date().getMonth();
+let statsYear=new Date().getFullYear();
+let statsCustomStart=''; // format 'yyyy-mm-dd' dari <input type="date">
+let statsCustomEnd='';
+let lastPeriodTx=[]; // cache hasil filter periode terakhir, dipakai popup detail kategori
+
+function getStatsPeriodTx(){
+  return allTx.filter(tx=>{
     if(!tx.Tanggal) return false;
-    const pts=tx.Tanggal.split('/');
-    if(pts.length<3) return true;
-    const d=new Date(+pts[2],+pts[1]-1,+pts[0]);
-    return d.getMonth()===m&&d.getFullYear()===y;
+    const d=parseTglID(tx.Tanggal);
+    if(statsMode==='custom'){
+      if(!statsCustomStart||!statsCustomEnd) return false;
+      const start=new Date(statsCustomStart+'T00:00:00');
+      const end=new Date(statsCustomEnd+'T23:59:59');
+      return d>=start && d<=end;
+    }
+    return d.getMonth()===statsMonth && d.getFullYear()===statsYear;
   });
+}
+function getStatsPeriodLabel(){
+  if(statsMode==='custom' && statsCustomStart && statsCustomEnd){
+    const fmt=s=>{ const [y,mo,da]=s.split('-'); return `${da}/${mo}/${y}`; };
+    return `${fmt(statsCustomStart)} – ${fmt(statsCustomEnd)}`;
+  }
+  return new Date(statsYear,statsMonth,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+}
+function openPeriodPicker(){
+  document.getElementById('period-month-label').textContent=new Date(statsYear,statsMonth,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+  document.getElementById('period-custom-start').value=statsCustomStart||'';
+  document.getElementById('period-custom-end').value=statsCustomEnd||'';
+  document.getElementById('modal-period').classList.add('open');
+}
+function closePeriodPicker(){ document.getElementById('modal-period').classList.remove('open'); }
+function shiftStatsMonth(delta){
+  statsMode='month';
+  let mo=statsMonth+delta, yr=statsYear;
+  if(mo<0){ mo=11; yr--; } else if(mo>11){ mo=0; yr++; }
+  statsMonth=mo; statsYear=yr;
+  document.getElementById('period-month-label').textContent=new Date(yr,mo,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+  renderStats();
+}
+function resetToCurrentMonth(){
+  const now=new Date();
+  statsMode='month'; statsMonth=now.getMonth(); statsYear=now.getFullYear();
+  document.getElementById('period-month-label').textContent=now.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+  renderStats();
+}
+function applyCustomPeriod(){
+  const s=document.getElementById('period-custom-start').value;
+  const e=document.getElementById('period-custom-end').value;
+  if(!s||!e){ toast('Pilih tanggal mulai dan akhir dulu.'); return; }
+  if(new Date(s)>new Date(e)){ toast('Tanggal mulai harus sebelum tanggal akhir.'); return; }
+  statsMode='custom'; statsCustomStart=s; statsCustomEnd=e;
+  renderStats();
+  closePeriodPicker();
+}
+
+/* ── POPUP DETAIL TRANSAKSI PER KATEGORI (baru) ── */
+function openCatDetail(catName){
+  const myTx=lastPeriodTx.filter(t=>isMyTx(t));
+  const items=myTx.filter(t=>t.Tipe!=='in'&&t.Kategori===catName)
+    .sort((a,b)=>parseTglID(b.Tanggal)-parseTglID(a.Tanggal));
+  document.getElementById('cat-detail-title').textContent=catName;
+  document.getElementById('cat-detail-period').textContent='Periode: '+getStatsPeriodLabel();
+  const list=document.getElementById('cat-detail-list');
+  if(!items.length){
+    list.innerHTML='<p class="empty-msg">Tidak ada transaksi di periode ini.</p>';
+  } else {
+    list.innerHTML=items.map(t=>`<div class="goal-history-item"><div><p style="font-size:13px;color:#3a3a3a;font-weight:500;margin-bottom:2px;">${t.Keterangan||'–'}</p><p style="font-size:11px;color:#888;">${t.Tanggal||'–'}</p></div><span style="font-size:13px;font-weight:600;color:#ba7517;flex-shrink:0;">${formatRp(t.Nominal)}</span></div>`).join('');
+  }
+  document.getElementById('modal-cat-detail').classList.add('open');
+}
+function closeCatDetail(){ document.getElementById('modal-cat-detail').classList.remove('open'); }
+
+function renderStats(){
+  document.getElementById('stats-period').innerHTML=getStatsPeriodLabel()+' <i class="ti ti-chevron-down" style="font-size:12px;"></i>';
+  const mTx=getStatsPeriodTx();
+  lastPeriodTx=mTx; // cache untuk popup detail kategori
   const myTx=mTx.filter(t=>isMyTx(t));
   const totalIn=myTx.filter(t=>t.Tipe==='in').reduce((s,t)=>s+(+t.Nominal||0),0);
   const totalOut=myTx.filter(t=>t.Tipe!=='in').reduce((s,t)=>s+(+t.Nominal||0),0);
@@ -1381,16 +1491,23 @@ function renderStats(){
   fmtSaldo(calcSaldo('Tabungan'),'stat-tab');
   fmtSaldo(calcSaldo('Operasional'),'stat-ops');
   fmtSaldo(calcSaldo('Uang Saku'),'stat-saku');
-  // Breakdown per-user (bulan berjalan) - khusus Operasional & Uang
-  // Saku, sesuai permintaan. Tabungan tidak diberi breakdown.
-  renderBreakdownLine('stat-ops-breakdown', calcSaldoByUserFromList(mTx,'Operasional'));
-  renderBreakdownLine('stat-saku-breakdown', calcSaldoByUserFromList(mTx,'Uang Saku'));
+  // Breakdown per-user "Per Dompet" SENGAJA selalu all-time (allTx),
+  // TIDAK ikut filter periode di atas - supaya konsisten dengan
+  // nominal utama tile ini (calcSaldo() juga all-time) dan tidak
+  // "terpatok" bulan/rentang yang lagi dipilih di Statistik.
+  renderBreakdownLine('stat-ops-breakdown', calcSaldoByUserFromList(allTx,'Operasional'));
+  renderBreakdownLine('stat-saku-breakdown', calcSaldoByUserFromList(allTx,'Uang Saku'));
   const catMap={};
-  myTx.filter(t=>t.Tipe!=='in').forEach(t=>{ catMap[t.Kategori]=(catMap[t.Kategori]||0)+(+t.Nominal||0); });
+  // "Transfer Dompet" sengaja di-exclude dari Pengeluaran per Kategori
+  // (permintaan Pino: ini transfer internal antar dompet sendiri,
+  // bukan pengeluaran/pemasukan riil, jadi tidak perlu dibaca sebagai
+  // data pengeluaran keuangan keluarga). Total Masuk/Keluar di atas
+  // TIDAK diubah - tetap menghitung semua transaksi seperti sebelumnya.
+  myTx.filter(t=>t.Tipe!=='in'&&t.Kategori!=='Transfer Dompet').forEach(t=>{ catMap[t.Kategori]=(catMap[t.Kategori]||0)+(+t.Nominal||0); });
   const cats=Object.entries(catMap).sort((a,b)=>b[1]-a[1]);
   const bars=document.getElementById('cat-bars');
-  if(!cats.length){ bars.innerHTML='<p class="empty-msg">Belum ada pengeluaran bulan ini.</p>'; return; }
-  bars.innerHTML=cats.map(([name,val],i)=>`<div class="cat-row"><span class="cat-name">${name}</span><span class="cat-val">${formatRp(val)}</span></div><div class="bar-wrap"><div class="bar-fill" style="width:${Math.round(val/cats[0][1]*100)}%;background:${CAT_COLORS[i%CAT_COLORS.length]};"></div></div>`).join('');
+  if(!cats.length){ bars.innerHTML='<p class="empty-msg">Belum ada pengeluaran di periode ini.</p>'; return; }
+  bars.innerHTML=cats.map(([name,val],i)=>`<div class="cat-row-wrap" onclick="openCatDetail('${name.replace(/'/g,"\\'")}')" style="cursor:pointer;"><div class="cat-row"><span class="cat-name">${name}</span><span class="cat-val">${formatRp(val)}</span></div><div class="bar-wrap"><div class="bar-fill" style="width:${Math.round(val/cats[0][1]*100)}%;background:${CAT_COLORS[i%CAT_COLORS.length]};"></div></div></div>`).join('');
 }
 function buildChart(){
   const ctx=document.getElementById('trend-chart'); if(!ctx) return;
@@ -1864,6 +1981,8 @@ enableSwipeToClose('#modal-add','.modal-sheet',closeModal);
 enableSwipeToClose('#modal-confirm','.modal-sheet',closeConfirm);
 enableSwipeToClose('#modal-delete','.modal-sheet',closeDelete);
 enableSwipeToClose('#modal-tx-preview','.modal-sheet',closeTxPreview);
+enableSwipeToClose('#modal-period','.modal-sheet',closePeriodPicker);
+enableSwipeToClose('#modal-cat-detail','.modal-sheet',closeCatDetail);
 enableSwipeToClose('#modal-goal','.modal-sheet',closeGoalModal);
 enableSwipeToClose('#modal-goal-delete','.modal-sheet',closeGoalDelete);
 enableSwipeToClose('#goal-confirm-overlay','.goal-confirm-sheet',closeGoalConfirm);
