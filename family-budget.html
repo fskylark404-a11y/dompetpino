@@ -715,7 +715,7 @@ body:has(#app.theme-c) { background: #2c2c2c; }
 </div>
 
 <script>
-const SHEET_URL = "https://script.google.com/macros/s/AKfycby-WNOnziCyQhfHM-CwyknxbP711co8Pd_coymTe_wL_S4nl6Mz3XOLd6lgj608hrKCzg/exec";
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbwkRgsMGwOliZ4ZsWhTTZWuamIUDBqHyM0i173gO5MGA8ty3BmtdkL43Eb7-rEMDOTXmA/exec";
 const USERS = ["pino18", "cipcip25"];
 const USER_DISPLAY = { "pino18":"Pino", "cipcip25":"Cipcip" };
 
@@ -818,11 +818,25 @@ function toast(msg,ms=2800){
 }
 
 /* ── THEME ── */
+/* Tema dipilih per-username, disimpan LOKAL di perangkat itu saja
+   (localStorage), bukan di Google Sheets - jadi tidak nambah request
+   jaringan/titik gagal baru dan tidak menyentuh Code.gs sama sekali.
+   Konsekuensinya: kalau login dari perangkat lain, tema tidak ikut
+   (memang disengaja, sesuai permintaan "simpan di lokal saja").
+   Dibungkus try/catch supaya kalau localStorage diblokir (mis. mode
+   private browsing) app tetap jalan normal, cuma tidak "mengingat". */
+function saveUserTheme(username,theme){
+  try{ localStorage.setItem('dompetpino_theme_'+username, theme); }catch(e){}
+}
+function loadUserTheme(username){
+  try{ return localStorage.getItem('dompetpino_theme_'+username); }catch(e){ return null; }
+}
 function setTheme(t){
   document.getElementById('app').className=t==='default'?'':'theme-'+t;
   document.querySelectorAll('.theme-dot').forEach(d=>d.classList.remove('active'));
   document.getElementById(t==='default'?'dot-0':'dot-'+t).classList.add('active');
   closeDropdown();
+  if(userLogin) saveUserTheme(userLogin,t);
 }
 
 /* ── USERNAME MATCHING ── */
@@ -847,6 +861,10 @@ function doLogin(){
   userLogin=u;
   userName=USER_DISPLAY[u]||u;
   document.getElementById('display-name').textContent=userName;
+  // Terapkan tema yang pernah dipilih user ini di perangkat ini
+  // (kalau belum pernah pilih, loadUserTheme return null -> fallback
+  // ke 'default', sama seperti tampilan awal sebelum fitur ini ada).
+  setTheme(loadUserTheme(u)||'default');
   switchPage('main');
   resetTimer();
   loadTx();
