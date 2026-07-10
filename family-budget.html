@@ -149,6 +149,7 @@ body:has(#app.theme-c) { background: #2c2c2c; }
 .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 400; align-items: flex-end; }
 .modal-overlay.open { display: flex; }
 .modal-sheet { background: #fff; border-radius: 24px 24px 0 0; padding: 1.5rem; padding-bottom: max(env(safe-area-inset-bottom,16px),1.5rem); width: 100%; max-height: 92vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.modal-sheet.modal-sheet-half { max-height: 50vh; }
 .modal-handle { width: 40px; height: 4px; background: #DADADA; border-radius: 2px; margin: 0 auto 1.25rem; }
 .modal-title { font-size: 17px; font-weight: 600; margin-bottom: 1.25rem; }
 .modal-title.in  { color: #3B6D11; }
@@ -486,8 +487,8 @@ body:has(#app.theme-c) { background: #2c2c2c; }
   </div>
   <div class="scroll-content">
     <div class="summary-grid">
-      <div class="summary-tile"><p class="summary-tile-label">Total Masuk</p><p class="summary-tile-val in" id="stat-in">–</p></div>
-      <div class="summary-tile"><p class="summary-tile-label">Total Keluar</p><p class="summary-tile-val out" id="stat-out">–</p></div>
+      <div class="summary-tile" style="cursor:pointer;" onclick="openTotalDetail('in')"><p class="summary-tile-label">Total Masuk</p><p class="summary-tile-val in" id="stat-in">–</p></div>
+      <div class="summary-tile" style="cursor:pointer;" onclick="openTotalDetail('out')"><p class="summary-tile-label">Total Keluar</p><p class="summary-tile-val out" id="stat-out">–</p></div>
     </div>
     <div class="stats-card">
       <p class="stats-card-title">Per Dompet</p>
@@ -648,6 +649,16 @@ body:has(#app.theme-c) { background: #2c2c2c; }
   </div>
 </div>
 
+<!-- MODAL DETAIL TOTAL MASUK / TOTAL KELUAR -->
+<div class="modal-overlay" id="modal-total-detail">
+  <div class="modal-sheet modal-sheet-half">
+    <div class="modal-handle"></div>
+    <p class="modal-title" id="total-detail-title" style="color:var(--primary);">Total Masuk</p>
+    <p style="font-size:12px;color:#888;margin-bottom:1rem;" id="total-detail-period">–</p>
+    <div id="total-detail-list"></div>
+  </div>
+</div>
+
 <!-- PIN MODAL -->
 <div class="pin-modal-overlay" id="pin-modal">
   <div class="pin-modal-card">
@@ -667,7 +678,10 @@ body:has(#app.theme-c) { background: #2c2c2c; }
     <label class="modal-label">Nama Kantong</label>
     <input class="modal-input" type="text" id="g-name" placeholder="Nabung Rumah" maxlength="30" />
     <label class="modal-label">Ikon</label>
-    <div class="goal-emoji-grid" id="goal-emoji-grid"></div>
+    <div style="display:flex;justify-content:center;margin-bottom:6px;">
+      <input class="modal-input" type="text" id="g-emoji" placeholder="🎯" style="width:76px;height:60px;font-size:30px;text-align:center;padding:0;margin-bottom:0;" />
+    </div>
+    <p style="font-size:11px;color:#888;text-align:center;margin-bottom:1rem;">Tap kotak di atas, lalu pindah ke keyboard emoji</p>
     <label class="modal-label">Target Dana (Rp)</label>
     <input class="modal-input" type="text" inputmode="numeric" id="g-target" placeholder="0" />
     <label class="modal-label">Sudah Terkumpul (Rp)</label>
@@ -715,7 +729,7 @@ body:has(#app.theme-c) { background: #2c2c2c; }
 </div>
 
 <script>
-const SHEET_URL = "https://script.google.com/macros/s/AKfycbwkRgsMGwOliZ4ZsWhTTZWuamIUDBqHyM0i173gO5MGA8ty3BmtdkL43Eb7-rEMDOTXmA/exec";
+const SHEET_URL = "https://script.google.com/macros/s/AKfycby-WNOnziCyQhfHM-CwyknxbP711co8Pd_coymTe_wL_S4nl6Mz3XOLd6lgj608hrKCzg/exec";
 const USERS = ["pino18", "cipcip25"];
 const USER_DISPLAY = { "pino18":"Pino", "cipcip25":"Cipcip" };
 
@@ -1441,6 +1455,25 @@ function getStatsPeriodTx(){
     return d.getMonth()===statsMonth && d.getFullYear()===statsYear;
   });
 }
+/* ── DETEKSI BARIS "KAKI" TRANSFER INTERNAL ANTAR DOMPET ──
+   Transfer Dompet & Narik Uang selalu dibuat sebagai 2 baris (double-
+   entry): satu baris keluar dari dompet asal, satu baris masuk ke
+   dompet tujuan. Uang-nya cuma pindah dompet sendiri, bukan uang baru
+   masuk atau pengeluaran riil keluarga - jadi tidak boleh ikut
+   dijumlah ke Total Masuk/Keluar ataupun Pengeluaran per Kategori.
+   Pembeda amannya: kedua baris ini SELALU dibuat dengan id berakhiran
+   "_out"/"_in" (lihat saveTransaction() - idOut='tx_'+Date.now()+'_out',
+   idIn='tx_'+(Date.now()+1)+'_in'). Transaksi "Narik Uang" LAMA (dari
+   sebelum fitur Uang Saku ada, cuma 1 baris expense biasa) TIDAK
+   pernah punya akhiran ini, jadi tetap lolos terhitung sebagai
+   pengeluaran riil seperti histori aslinya - tidak ada data lama yang
+   berubah perhitungannya. */
+function isInternalTransferLeg(t){
+  const cat=t.Kategori;
+  if(cat!=='Transfer Dompet' && cat!=='Narik Uang') return false;
+  const id=String(t.id||'');
+  return id.endsWith('_out') || id.endsWith('_in');
+}
 function getStatsPeriodLabel(){
   if(statsMode==='custom' && statsCustomStart && statsCustomEnd){
     const fmt=s=>{ const [y,mo,da]=s.split('-'); return `${da}/${mo}/${y}`; };
@@ -1482,7 +1515,7 @@ function applyCustomPeriod(){
 /* ── POPUP DETAIL TRANSAKSI PER KATEGORI (baru) ── */
 function openCatDetail(catName){
   const myTx=lastPeriodTx.filter(t=>isMyTx(t));
-  const items=myTx.filter(t=>t.Tipe!=='in'&&t.Kategori===catName)
+  const items=myTx.filter(t=>t.Tipe!=='in'&&t.Kategori===catName&&!isInternalTransferLeg(t))
     .sort((a,b)=>parseTglID(b.Tanggal)-parseTglID(a.Tanggal));
   document.getElementById('cat-detail-title').textContent=catName;
   document.getElementById('cat-detail-period').textContent='Periode: '+getStatsPeriodLabel();
@@ -1496,13 +1529,49 @@ function openCatDetail(catName){
 }
 function closeCatDetail(){ document.getElementById('modal-cat-detail').classList.remove('open'); }
 
+/* ── POPUP DETAIL TOTAL MASUK / TOTAL KELUAR (baru) ──
+   Sengaja pakai modal & fungsi TERPISAH dari openCatDetail()/modal-cat-
+   detail di atas (bukan reuse) - supaya popup detail kategori yang
+   sudah jalan baik tidak ikut berubah perilaku/tampilannya. Popup ini
+   membuka daftar SEMUA transaksi Masuk atau Keluar (lintas kategori)
+   untuk periode yang lagi aktif di Statistik, memakai filter PERSIS
+   SAMA dengan yang dipakai buat menghitung angka Total Masuk/Keluar
+   di renderStats() (isMyTx() + exclude isInternalTransferLeg()) -
+   supaya daftar yang tampil selalu match dengan angka total di atasnya. */
+function openTotalDetail(type){
+  const myTx=lastPeriodTx.filter(t=>isMyTx(t));
+  const items=myTx.filter(t=>(type==='in'?t.Tipe==='in':t.Tipe!=='in')&&!isInternalTransferLeg(t))
+    .sort((a,b)=>parseTglID(b.Tanggal)-parseTglID(a.Tanggal));
+  document.getElementById('total-detail-title').textContent=type==='in'?'Total Masuk':'Total Keluar';
+  document.getElementById('total-detail-title').className='modal-title '+type;
+  document.getElementById('total-detail-period').textContent='Periode: '+getStatsPeriodLabel();
+  const list=document.getElementById('total-detail-list');
+  const amtColor=type==='in'?'#3B6D11':'#ba7517';
+  if(!items.length){
+    list.innerHTML='<p class="empty-msg">Tidak ada transaksi di periode ini.</p>';
+  } else {
+    list.innerHTML=items.map(t=>{
+      const label=t.SubKategori?`${t.Kategori} · ${t.SubKategori}`:t.Kategori;
+      return `<div class="goal-history-item"><div><p style="font-size:13px;color:#3a3a3a;font-weight:500;margin-bottom:2px;">${t.Keterangan||'–'}</p><p style="font-size:11px;color:#888;">${label} · ${t.Tanggal||'–'}</p></div><span style="font-size:13px;font-weight:600;color:${amtColor};flex-shrink:0;">${formatRp(t.Nominal)}</span></div>`;
+    }).join('');
+  }
+  document.getElementById('modal-total-detail').classList.add('open');
+}
+function closeTotalDetail(){ document.getElementById('modal-total-detail').classList.remove('open'); }
+document.getElementById('modal-total-detail').addEventListener('click',e=>{ if(e.target===document.getElementById('modal-total-detail')) closeTotalDetail(); });
+
 function renderStats(){
   document.getElementById('stats-period').innerHTML=getStatsPeriodLabel()+' <i class="ti ti-chevron-down" style="font-size:12px;"></i>';
   const mTx=getStatsPeriodTx();
   lastPeriodTx=mTx; // cache untuk popup detail kategori
   const myTx=mTx.filter(t=>isMyTx(t));
-  const totalIn=myTx.filter(t=>t.Tipe==='in').reduce((s,t)=>s+(+t.Nominal||0),0);
-  const totalOut=myTx.filter(t=>t.Tipe!=='in').reduce((s,t)=>s+(+t.Nominal||0),0);
+  // Total Masuk/Keluar SENGAJA tidak menghitung baris "kaki" transfer
+  // internal (Transfer Dompet & Narik Uang double-entry) - lihat
+  // catatan di isInternalTransferLeg() di atas. Ini yang bikin angka
+  // Total Masuk/Keluar sekarang benar2 cerminan uang baru masuk/keluar
+  // dari keluarga, bukan ikut membengkak gara2 uang pindah dompet sendiri.
+  const totalIn=myTx.filter(t=>t.Tipe==='in'&&!isInternalTransferLeg(t)).reduce((s,t)=>s+(+t.Nominal||0),0);
+  const totalOut=myTx.filter(t=>t.Tipe!=='in'&&!isInternalTransferLeg(t)).reduce((s,t)=>s+(+t.Nominal||0),0);
   document.getElementById('stat-in').textContent=formatRp(totalIn);
   document.getElementById('stat-out').textContent=formatRp(totalOut);
   const fmtSaldo=(v,id)=>{ const el=document.getElementById(id); el.textContent=(v<0?'-':'')+formatRp(v); el.style.color=v<0?'#e05252':v===0?'#888':'#3B6D11'; };
@@ -1516,12 +1585,13 @@ function renderStats(){
   renderBreakdownLine('stat-ops-breakdown', calcSaldoByUserFromList(allTx,'Operasional'));
   renderBreakdownLine('stat-saku-breakdown', calcSaldoByUserFromList(allTx,'Uang Saku'));
   const catMap={};
-  // "Transfer Dompet" sengaja di-exclude dari Pengeluaran per Kategori
-  // (permintaan Pino: ini transfer internal antar dompet sendiri,
-  // bukan pengeluaran/pemasukan riil, jadi tidak perlu dibaca sebagai
-  // data pengeluaran keuangan keluarga). Total Masuk/Keluar di atas
-  // TIDAK diubah - tetap menghitung semua transaksi seperti sebelumnya.
-  myTx.filter(t=>t.Tipe!=='in'&&t.Kategori!=='Transfer Dompet').forEach(t=>{ catMap[t.Kategori]=(catMap[t.Kategori]||0)+(+t.Nominal||0); });
+  // Baris "kaki" transfer internal (Transfer Dompet & Narik Uang
+  // double-entry) di-exclude dari Pengeluaran per Kategori - sama
+  // seperti Total Keluar di atas, ini bukan pengeluaran riil keluarga.
+  // Narik Uang LAMA (single-entry, sebelum fitur Uang Saku) tetap
+  // terhitung sebagai pengeluaran seperti histori aslinya (lihat
+  // catatan isInternalTransferLeg() di atas).
+  myTx.filter(t=>t.Tipe!=='in'&&!isInternalTransferLeg(t)).forEach(t=>{ catMap[t.Kategori]=(catMap[t.Kategori]||0)+(+t.Nominal||0); });
   const cats=Object.entries(catMap).sort((a,b)=>b[1]-a[1]);
   const bars=document.getElementById('cat-bars');
   if(!cats.length){ bars.innerHTML='<p class="empty-msg">Belum ada pengeluaran di periode ini.</p>'; return; }
@@ -1871,11 +1941,9 @@ function openGoalModal(id){
   document.getElementById('g-collected').value=''; // not used directly anymore
   selectedGoalPriority = g?(g.priority||0):0;
   renderPriorityStars();
-  const sel=g?g.emoji:GOAL_EMOJIS[0];
-  document.getElementById('goal-emoji-grid').innerHTML=GOAL_EMOJIS.map(e=>`<button class="goal-emoji-btn${e===sel?' selected':''}" onclick="selectGoalEmoji(this)">${e}</button>`).join('');
+  document.getElementById('g-emoji').value = g?(g.emoji||'🎯'):'🎯';
   document.getElementById('modal-goal').classList.add('open');
 }
-function selectGoalEmoji(btn){ document.querySelectorAll('.goal-emoji-btn').forEach(b=>b.classList.remove('selected')); btn.classList.add('selected'); }
 function closeGoalModal(){ document.getElementById('modal-goal').classList.remove('open'); editingGoalId=null; }
 document.getElementById('modal-goal').addEventListener('click',e=>{ if(e.target===document.getElementById('modal-goal')) closeGoalModal(); });
 
@@ -1883,8 +1951,7 @@ async function saveGoal(){
   const nama=document.getElementById('g-name').value.trim();
   if(!nama){ toast('Nama kantong wajib diisi'); return; }
   const target=parseInt(document.getElementById('g-target').value.replace(/\./g,'').replace(/,/g,''))||0;
-  const sel=document.querySelector('.goal-emoji-btn.selected');
-  const emoji=sel?sel.textContent:'🎯';
+  const emoji=(document.getElementById('g-emoji').value||'').trim()||'🎯';
   const priority=selectedGoalPriority;
   const btn=document.getElementById('goal-submit-btn');
   btn.disabled=true; btn.textContent='Menyimpan...';
@@ -2001,6 +2068,7 @@ enableSwipeToClose('#modal-delete','.modal-sheet',closeDelete);
 enableSwipeToClose('#modal-tx-preview','.modal-sheet',closeTxPreview);
 enableSwipeToClose('#modal-period','.modal-sheet',closePeriodPicker);
 enableSwipeToClose('#modal-cat-detail','.modal-sheet',closeCatDetail);
+enableSwipeToClose('#modal-total-detail','.modal-sheet',closeTotalDetail);
 enableSwipeToClose('#modal-goal','.modal-sheet',closeGoalModal);
 enableSwipeToClose('#modal-goal-delete','.modal-sheet',closeGoalDelete);
 enableSwipeToClose('#goal-confirm-overlay','.goal-confirm-sheet',closeGoalConfirm);
