@@ -679,7 +679,7 @@ body:has(#app.theme-c) { background: #2c2c2c; }
     <input class="modal-input" type="text" id="g-name" placeholder="Nabung Rumah" maxlength="30" />
     <label class="modal-label">Ikon</label>
     <div style="display:flex;justify-content:center;margin-bottom:6px;">
-      <input class="modal-input" type="text" id="g-emoji" placeholder="🎯" style="width:76px;height:60px;font-size:30px;text-align:center;padding:0;margin-bottom:0;" />
+      <input class="modal-input" type="text" id="g-emoji" style="width:76px;height:60px;font-size:30px;text-align:center;padding:0;margin-bottom:0;" />
     </div>
     <p style="font-size:11px;color:#888;text-align:center;margin-bottom:1rem;">Tap kotak di atas, lalu pindah ke keyboard emoji</p>
     <label class="modal-label">Target Dana (Rp)</label>
@@ -1941,7 +1941,7 @@ function openGoalModal(id){
   document.getElementById('g-collected').value=''; // not used directly anymore
   selectedGoalPriority = g?(g.priority||0):0;
   renderPriorityStars();
-  document.getElementById('g-emoji').value = g?(g.emoji||'🎯'):'🎯';
+  document.getElementById('g-emoji').value = g?(g.emoji||'🎯'):'';
   document.getElementById('modal-goal').classList.add('open');
 }
 function closeGoalModal(){ document.getElementById('modal-goal').classList.remove('open'); editingGoalId=null; }
