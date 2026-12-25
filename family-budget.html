@@ -10,6 +10,7 @@
 <title>Dompet Pino</title>
 <link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAEgElEQVR4nO3dTVYbORiGUcHpbYZhs4KwiGYFybBZaHrQx0kIxq4fufTp9b3jHLtSevIhi4I8tMG+fP32Y/Q10M/b6/PDyPc//M0FfF+ODvyQNxMxrR0T903fQMicc8uwb/LCQmaJW4Td9QWFzBY9w+7yQkKmhx5hP+59ATHTS4+WdgUtZnrb29SmES9kjrBlC7J6QouZo2xpbVXQYuZoa5tbHLSYGWVNe4uCFjOjLW1w97EdVHI1aNOZKpa0eDFoMVPNtSY/DVrMVHWpTXtoopwN2nSmus8aNaGJ8iFo05lZnGvVhCbKu6BNZ2bzZ7MmNFF+Bm06M6vf2zWhiSJoojy2ZrvB/E4Nm9BEETRRBE2UB/tnkpjQRBE0UQRNFEETRdBEETRRBE0UQRNF0EQRNFEETZS/Rl/AOf/+8/foS2Chp5fvoy/hnVIPJwl5XlXCLrPlEPPcqqxfiaCr3Az2qbCOw4OucBPoZ/R6Dg169F+e2xi5rsMnNPQ07JRjyb/iKp+c+ajq+pWd0GKurer6lAy66s3ivYrrVDJo2ErQRBE0UQRNFEETRdBEETRRBE0UQRNF0EQRNFEETRRBE0XQRBE0UQRNlJJB++HZOVRcp5JBt1bzZvFL1fUp+bvtTqreNOoqO6FhC0ETRdBEETRRBE0UQROl5LFdxd/Iw3nVjlZLBs111UKqQtCTEfJl9tATEfN1gp6EmJcR9ATEvJygieJDYXGXpnOF481qXz1M6ElViLm1OtdxYkLfmeoTfy9B34klW4PTn5k5bFuOO7B2n1ttX7yGoMNtjXPWqAUdbG+UM0YtaKIIOlSv6TrblBY0UQRNFEETRdBEEXSoXt/tm+27hoImiqCD7Z2us03n1gQdb2uUM8bcmqDvwto4Z425NY+P3o1TpJ6HJkpCtJfYckyqyjMWVa7jxIQu7unl+6fRVIupAhOaKIKeQPq+tydBT0LUywh6IqK+TtCTeXr5LuwLnHJMqkrU1U5aTGiiCJoogiaKoIkiaKIImiiCJoqgiSJoogiaKIImiqCJUjLoag+8cF7FdRoW9LWnxSreLH65tj6jngYsOaFPRF1T5XV5+PL124+RF1D55rDNyGe1S09oWGt40FV+8oI+Rq/n8KBbG38T6KPCOpYIurUaN4Ptqqzf8A+F5/igOI8qIZ+UDPpE2HVVC/mkdNCwVpk9NPQgaKIImiiCJoqgiSJoogiaKIImiqCJImiiCJooj2+vzw+jLwJ6eHt9fjChiSJoogiaKI+t/b/3GH0hsMepYROaKIImys+gbTuY1e/tmtBEeRe0Kc1s/mzWhCbKh6BNaWZxrlUTmihngzalqe6zRk1oonwatClNVZfavDihRU0115q8uuUQNVUsadEemiiLgjalGW1pg4sntKgZZU17q7YcouZoa5tbvYcWNUfZ0tquOP13FtzCnqG565TDtKa3vU3tPrYTNb30aKlrjLYgbNFzKN5kugqbJW7x1f2m2wVhc84tt6mH7H+FTWvHfN46/AOduO/L0YcGw08oBJ5l9KnXf5+mTxwuJD61AAAAAElFTkSuQmCC" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
+<script>if(navigator.standalone)document.documentElement.classList.add("app")</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -17,7 +18,6 @@
 [data-theme=a]{--p:#147587;--pd:#0D5665;--bg:#F1F6F6;--soft:#E0EEF0;--line:#DAE6E8}
 [data-theme=b]{--p:#6B3626;--pd:#4A2115;--bg:#FAF4F2;--soft:#F3E5E0;--line:#ECDDD8}
 [data-theme=c]{--p:#333;--pd:#1D1D1D;--bg:#F4F4F4;--soft:#E8E8E8;--line:#E0E0E0}
-html,body{height:100%}html{overflow:hidden}
 :root{--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
 /* iOS lama: jam & baterai bertulisan putih, jadi diberi alas warna tema.
    iOS 26+ mengatur warna tulisannya sendiri dan memberi blur, jadi tanpa alas. */
@@ -26,7 +26,7 @@ html,body{height:100%}html{overflow:hidden}
    Strip itu ikut warna latar halaman, jadi disamakan dengan menu bawah. */
 html{background:var(--bg)}html.nav-on,html.nav-on body{background:#fff}#app{background:var(--bg)}
 html:has(#page-login.opening),html:has(#page-login.opening) body{background:var(--bg)}
-html.ios-gap{--sb:0px}html.ios-gap #nav{padding-top:12px;padding-bottom:0}html.ios-gap .page .head{padding-top:calc(var(--st) + 22px)}
+html.ios-gap{--sb:0px}
 body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased}
 button,input{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer;text-align:left;touch-action:manipulation}
@@ -219,9 +219,35 @@ html.nav-on,html.nav-on body{background:var(--bg)}
 .icons [aria-pressed=true]{background:var(--soft);border-color:var(--p);color:var(--pd)}
 #sheet-katedit .sheet{height:92vh;height:92dvh}
 .head .eye{margin:0 0 0 auto}.head .eye~.icon-btn{margin-left:-12px}.head .eye+.icon-btn{margin-right:0}@media(max-width:350px){#page-goals .head h1{font-size:19px}}
+
+/* ── LAYAR PENUH DI IPHONE ──
+   Atas: iOS 26+ memberi blur di area jam kecuali ada elemen fixed, selebar layar,
+   warna solid, tinggi >10px di tepi atas, dan halamannya sendiri yang menggulir.
+   Bawah: app dibuka lebih pendek dari layar sampai tinggi halaman diminta penuh.
+   min() menjaga ikon baru (tanpa area atas) tidak jadi kelebihan tinggi. */
+:root{--navpad:max(8px,calc(var(--sb) - 14px));--navh:calc(62px + var(--navpad))}
+html{min-height:100%;overscroll-behavior-y:none}
+html.app{min-height:min(100lvh,calc(100% + var(--st)))}
+html:has(.overlay.open){overflow:hidden}
+html{scroll-padding:calc(var(--st) + 80px) 0 calc(var(--navh) + 8px)}
+@media(min-width:760px){html{scrollbar-gutter:stable}}
+#topfill{position:fixed;top:0;left:0;right:0;height:calc(var(--st) + 12px);background:var(--bg);z-index:39}
+#app{height:auto;min-height:100vh;min-height:100dvh}
+.page{flex:1 0 auto;min-height:0}
+.nav-on .page.active{padding-bottom:var(--navh)}
+.nav-on #page-login.opening{padding-bottom:24px}
+.scroll{flex:1 0 auto;overflow:visible}
+.head{padding-top:max(16px,calc(var(--st) + 12px));position:sticky;top:0;z-index:30;background:var(--bg)}
+html.ios-lama .head{padding-top:calc(var(--st) + 24px)}
+.actions{position:sticky;bottom:var(--navh);z-index:20}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:30;height:var(--navh);padding:6px 12px var(--navpad)}
+#nav[hidden]{display:none}
+.overlay:not(.open){pointer-events:none}
+#ver{margin-top:16px;text-align:center;font-size:12px;color:var(--mut)}
 </style>
 </head>
 <body>
+<div id="topfill" aria-hidden="true"></div>
 <div id="app">
 
 <main id="page-login" class="page active">
@@ -348,7 +374,7 @@ html.nav-on,html.nav-on body{background:var(--bg)}
 <div class="overlay" id="sheet-settings"><div class="sheet" role="dialog" aria-modal="true" aria-label="Pengaturan"><span class="grip"></span>
   <h2 class="title">Pengaturan</h2><p class="lbl">Tema</p>
   <div class="themes"><button type="button" class="theme-dot" data-act="setTheme" data-arg="default" aria-label="Tema biru" style="--c:#5D7599"></button><button type="button" class="theme-dot" data-act="setTheme" data-arg="a" aria-label="Tema toska" style="--c:#147587"></button><button type="button" class="theme-dot" data-act="setTheme" data-arg="b" aria-label="Tema cokelat" style="--c:#5A2A1C"></button><button type="button" class="theme-dot" data-act="setTheme" data-arg="c" aria-label="Tema hitam" style="--c:#2c2c2c"></button></div>
-  <button type="button" class="btn ghost" data-act="doLogout">Logout</button>
+  <button type="button" class="btn ghost" data-act="doLogout">Logout</button><p id="ver"></p>
 </div></div>
 
 <div class="overlay" id="sheet-ask"><div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="ask-title"><span class="grip"></span>
@@ -646,9 +672,14 @@ function setTheme(t){
 /* ── HALAMAN & LEMBAR ── */
 /* true kalau iOS menyisakan strip di bawah app Home Screen (lihat CSS ios-gap) */
 function hasIosGap(standalone,top,screenH,h,w){ const d=screenH-h; return !!standalone&&top>20&&h>w&&d>20&&d<=top+4; }
-function checkIosGap(){ const r=document.documentElement; r.classList.toggle('ios-gap',hasIosGap(navigator.standalone,parseFloat(getComputedStyle(r).getPropertyValue('--st'))||0,screen.height,innerHeight,innerWidth)); }
+function checkIosGap(){ const r=document.documentElement, st=parseFloat(getComputedStyle(r).getPropertyValue('--st'))||0;
+  r.classList.toggle('ios-lama',!!navigator.standalone&&st>20&&innerHeight>innerWidth&&CSS.supports('anchor-name:--a'));
+  r.classList.toggle('ios-gap',hasIosGap(navigator.standalone,st,screen.height,innerHeight,innerWidth))
+  const cs=getComputedStyle(r); $('ver').textContent=`Versi 26.12b (${innerWidth}x${innerHeight}/${screen.height}, ${st}/${parseFloat(cs.getPropertyValue('--sb'))||0}${navigator.standalone?', ikon':''})`;; }
 window.addEventListener('resize',checkIosGap); window.addEventListener('pageshow',checkIosGap); checkIosGap();
-function switchPage(id){ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+id)); $('nav').hidden=id==='login'; document.documentElement.classList.toggle('nav-on',id!=='login'); window.scrollTo(0,0); }
+const pagePos={};
+function switchPage(id){ const old=document.querySelector('.page.active'); if(old) pagePos[old.id]=scrollY; if(id==='login') for(const k in pagePos) delete pagePos[k];
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+id)); $('nav').hidden=id==='login'; document.documentElement.classList.toggle('nav-on',id!=='login'); window.scrollTo(0,pagePos['page-'+id]||0); }
 function showPage(id){
   switchPage(id);
   document.querySelectorAll('#nav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.arg===id));
